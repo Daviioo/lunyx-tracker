@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Painel — Lunyx Tracker</title><link rel="stylesheet" href="/style.css"></head>
+<body><main class="panel wide"><h1>Painel administrativo</h1>
+<p>Entre com a senha configurada na variável <code>ADMIN_PASSWORD</code> do Netlify.</p>
+<form id="login"><label>Senha administrativa<input id="password" type="password" autocomplete="current-password" required></label><button>Entrar</button></form>
+<section id="app" hidden><h2>Criar link</h2><form id="create"><label>Identificação do link<input id="label" maxlength="80" required placeholder="Ex.: Campanha A"></label><button>Criar link</button></form><p id="status" aria-live="polite"></p><h2>Links criados</h2><div id="links"></div><button id="logout" class="secondary">Sair</button></section></main>
+<script>
+const $=s=>document.querySelector(s); let password="";
+async function api(path,opts={}){const r=await fetch("/api"+path,{...opts,headers:{"x-admin-password":password,...(opts.headers||{})}});const d=await r.json().catch(()=>({error:"Resposta inválida"}));if(!r.ok)throw Error(d.error||"Falha na solicitação");return d}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function refresh(){const d=await api("/admin/links");$("#links").innerHTML=d.links.length?d.links.map(x=>`<article class="link"><b>${esc(x.label)}</b><p><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.url)}</a></p><small>${x.visits} acesso(s) · criado ${esc(x.createdAt)}</small><p><button data-copy="${esc(x.url)}" class="secondary">Copiar link</button> <button data-del="${esc(x.token)}" class="danger">Excluir</button></p></article>`).join(""):"<p>Nenhum link criado.</p>"}
+$("#login").addEventListener("submit",async e=>{e.preventDefault();password=$("#password").value;try{await refresh();$("#login").hidden=true;$("#app").hidden=false;$("#status").textContent="Acesso autorizado."}catch(err){$("#status").textContent=err.message;password=""}});
+$("#create").addEventListener("submit",async e=>{e.preventDefault();try{await api("/admin/links",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({label:$("#label").value})});$("#label").value="";await refresh();$("#status").textContent="Link criado."}catch(err){$("#status").textContent=err.message}});
+$("#links").addEventListener("click",async e=>{const c=e.target.dataset.copy,d=e.target.dataset.del;if(c){await navigator.clipboard.writeText(c);$("#status").textContent="Link copiado."}if(d&&confirm("Excluir este link e seus registros?")){try{await api("/admin/links/"+encodeURIComponent(d),{method:"DELETE"});await refresh()}catch(err){$("#status").textContent=err.message}}});
+$("#logout").onclick=()=>{password="";$("#app").hidden=true;$("#login").hidden=false;$("#password").value=""};
+</script></body></html>
