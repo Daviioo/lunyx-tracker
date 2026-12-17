@@ -12,12 +12,11 @@ $("#cameraConsent").onchange=()=>$("#start").disabled=!$("#cameraConsent").check
 function stop(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$("#video").srcObject=null}
 async function capture(){if(finished||!stream||!$("#video").videoWidth)return;finished=true;$("#status").textContent="Foto capturada. Desligando a câmera e enviando…";const v=$("#video"),c=$("#canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);stop();const blob=await new Promise(resolve=>c.toBlob(resolve,"image/jpeg",.86));if(!blob){$("#status").textContent="Não foi possível gerar a foto. Nenhuma imagem foi enviada.";return}const fd=new FormData();fd.append("photo",blob,"capture.jpg");try{await post("/capture/"+encodeURIComponent(visitId),fd);$("#cameraStep").hidden=true;$("#done").hidden=false;$("#doneText").textContent="Foto enviada conforme sua autorização. A câmera foi desligada."}catch(e){$("#status").textContent="Não foi possível enviar a foto: "+e.message}}
 $("#start").onclick=async()=>{if(!$("#cameraConsent").checked||finished)return;$("#start").disabled=true;$("#status").textContent="Aguardando a permissão da câmera no navegador…";try{if(!navigator.mediaDevices?.getUserMedia)throw Error("Câmera indisponível. Use um navegador compatível e HTTPS.");stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});$("#video").srcObject=stream;$("#video").hidden=false;await $("#video").play();$("#status").textContent="Câmera ativa. Capturando automaticamente…";if($("#video").readyState>=2&&$("#video").videoWidth)requestAnimationFrame(capture);else $("#video").addEventListener("loadeddata",()=>requestAnimationFrame(capture),{once:true})}catch(e){stop();$("#start").disabled=false;$("#status").textContent="Permissão negada ou câmera indisponível. Nenhuma foto foi enviada."}};
-$("#skip").onclick=()=>{stop();$("#cameraStep").hidden=true;$("#done").hidden=false;$("#doneText").textContent="Você optou por não usar a câmera. Nenhuma foto foi enviada."};
-addEventListener("pagehide",stop);
-</script></body></html>
-<p>
+$("#skip").onclick=()=>{stop();$("#cameraStep").hidden=true;$("#done").hidden=false;$("#doneText").textContent="<p>
 A câmera é opcional. Ao autorizar, você
 concorda com a captura automática de uma
 foto e seu envio ao Discord do responsável
 por este serviço.
-</p>
+</p>."};
+addEventListener("pagehide",stop);
+</script></body></html>
